@@ -1,0 +1,6 @@
+{
+  "name": "Zeru Portfolio CMS",
+  "description": "Full-stack bilingual (English & Amharic) developer portfolio platform with a no-code Admin CMS, dynamic social links, file uploads, and contact management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
