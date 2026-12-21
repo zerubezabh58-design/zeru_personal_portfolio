@@ -26,7 +26,7 @@
       "am": "በጅማ ዩኒቨርሲቲ የኮምፒውተር ሳይንስ ተማሪ እና በPython፣ Django፣ REST Framework፣ PostgreSQL እንዲሁም ዘመናዊ ፍሮንትኤንድ ላይ ያተኮርኩ ሙሉ-ስታክ አልሚ ነኝ። ዓላማዬ ግልጽ የንግድ ችግሮችን የሚፈቱ እና ለመጠገን ቀላል የሆኑ ሶፍትዌሮችን መገንባት ነው።"
     },
     "aboutSecondary": {
-      "en": "Every platform I deliver comes with thoughtful admin tooling, strong data validation, responsive mobile layouts, and bilingual readiness so teams can manage content confidently without touching code.",
+      "en": "Every platform I deliver comes with thoughtful admin tooling, strong data validation, responsive mobile layouts, and bilingual readiness so teams can manage content confidently .",
       "am": "የማቀርበው እያንዳንዱ ስርዓት አስተማማኝ የአስተዳዳሪ ዳሽቦርድ፣ የዳታ ማረጋገጫ፣ ለስልክ ምቹ ዲዛይን እና ባለሁለት ቋንቋ ድጋፍ ስላለው ቡድኖች ኮድ ሳይነኩ ይዘታቸውን በቀላሉ ማስተዳደር ይችላሉ።"
     },
     "location": {
@@ -477,5 +477,5 @@
       "am": "CV ያውርዱ"
     }
   },
-  "updatedAt": "2026-12-20T14:58:00.937Z"
+  "updatedAt": "2026-12-21T07:14:30.562Z"
 }
