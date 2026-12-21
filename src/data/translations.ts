@@ -138,6 +138,13 @@ export interface UiDictionary {
     markRead: string;
     markReplied: string;
     replyEmail: string;
+    sendReply: string;
+    sendingReply: string;
+    replySubject: string;
+    replyBody: string;
+    replyPlaceholder: string;
+    replySuccess: string;
+    replyFailed: string;
   };
 }
 
@@ -280,6 +287,13 @@ export const UI_TEXT: Record<Language, UiDictionary> = {
       markRead: 'Mark Read',
       markReplied: 'Mark Replied',
       replyEmail: 'Reply via Email',
+      sendReply: 'Send Reply',
+      sendingReply: 'Sending...',
+      replySubject: 'Subject',
+      replyBody: 'Reply Message',
+      replyPlaceholder: 'Write your reply to the visitor...',
+      replySuccess: 'Email sent successfully.',
+      replyFailed: 'Failed to send email.',
     },
   },
   am: {
@@ -420,6 +434,13 @@ export const UI_TEXT: Record<Language, UiDictionary> = {
       markRead: 'እንደተነበበ ምልክት አድርግ',
       markReplied: 'መልስ ተሰጥቷል',
       replyEmail: 'በኢሜይል መልስ',
+      sendReply: 'መልስ ላክ',
+      sendingReply: 'በመላክ ላይ...',
+      replySubject: 'ርዕስ',
+      replyBody: 'የመልስ መልዕክት',
+      replyPlaceholder: 'ለጎብኚው የሚላከውን መልስ እዚህ ይጻፉ...',
+      replySuccess: 'ኢሜይሉ በተሳካ ሁኔታ ተልኳል።',
+      replyFailed: 'ኢሜይሉን መላክ አልተቻለም።',
     },
   },
 };

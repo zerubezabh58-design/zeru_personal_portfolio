@@ -264,6 +264,46 @@ export function AdminDashboard({
     }
   };
 
+  const handleMessageReply = async (
+    id: string,
+    subject: string,
+    message: string,
+  ): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const res = await fetch(
+        `/api/admin/messages/${encodeURIComponent(id)}/reply`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ subject, message }),
+        },
+      );
+      if (res.status === 401) {
+        onSessionExpired();
+        return { ok: false, error: 'Session expired. Please sign in again.' };
+      }
+      const data = (await res.json().catch(() => null)) as {
+        message?: ContactMessage;
+        error?: string;
+      } | null;
+      if (!res.ok || !data?.message) {
+        return {
+          ok: false,
+          error: data?.error || 'Failed to send email.',
+        };
+      }
+      setMessages((prev) =>
+        prev.map((m) => (m.id === id ? data.message! : m)),
+      );
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Network error while sending email.' };
+    }
+  };
+
   const activeMeta =
     SECTION_ITEMS.find((s) => s.id === section) ?? SECTION_ITEMS[0];
 
@@ -683,6 +723,7 @@ export function AdminDashboard({
                   lang={lang}
                   onUpdateStatus={handleMessageStatus}
                   onDelete={handleMessageDelete}
+                  onReply={handleMessageReply}
                 />
               )}
             </div>

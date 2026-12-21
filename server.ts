@@ -79,6 +79,75 @@ function getGeminiClient(): GoogleGenAI | null {
   });
 }
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+async function sendResendEmail(params: {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  replyTo?: string;
+}): Promise<{ ok: true; id: string } | { ok: false; status: number; error: string }> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (!apiKey) {
+    return {
+      ok: false,
+      status: 503,
+      error: 'Email service is not configured. Please set RESEND_API_KEY in your environment.',
+    };
+  }
+
+  const from =
+    process.env.RESEND_FROM_EMAIL?.trim() || 'Portfolio Admin <onboarding@resend.dev>';
+
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from,
+        to: [params.to],
+        subject: params.subject,
+        text: params.text,
+        html: params.html,
+        ...(params.replyTo ? { reply_to: params.replyTo } : {}),
+      }),
+    });
+
+    const data = (await response.json().catch(() => null)) as {
+      id?: string;
+      message?: string;
+    } | null;
+
+    if (!response.ok || !data?.id) {
+      return {
+        ok: false,
+        status: response.status >= 400 && response.status < 500 ? 400 : 502,
+        error: data?.message || 'Failed to send email via Resend.',
+      };
+    }
+
+    return { ok: true, id: data.id };
+  } catch (err) {
+    console.error('Resend API request failed:', err);
+    return {
+      ok: false,
+      status: 502,
+      error: 'Could not reach Resend email service.',
+    };
+  }
+}
+
 // Admin authentication middleware.
 function requireAdmin(
   req: Request,
@@ -604,6 +673,80 @@ app.get(
   },
 );
 
+app.post(
+  '/api/admin/messages/:id/reply',
+  requireAdmin,
+  async (req: Request, res: Response) => {
+    const id = String(req.params.id || '');
+    const msg = loadMessages().find((m) => m.id === id);
+
+    if (!msg) {
+      res.status(404).json({
+        error: 'Message not found.',
+      });
+      return;
+    }
+
+    const recipientEmail = msg.email?.trim() || '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
+      res.status(400).json({
+        error: 'Visitor email address is invalid.',
+      });
+      return;
+    }
+
+    const rawSubject =
+      typeof req.body?.subject === 'string' ? req.body.subject.trim() : '';
+    const rawMessage =
+      typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+
+    if (!rawMessage) {
+      res.status(400).json({
+        error: 'Reply message cannot be empty.',
+      });
+      return;
+    }
+
+    const subject = (rawSubject || `Re: ${msg.subject}`).slice(0, 300);
+    const replyBody = rawMessage.slice(0, 10000);
+
+    const portfolio = loadPortfolio();
+    const ownerEmail = portfolio.profile?.email?.trim() || '';
+    const replyTo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)
+      ? ownerEmail
+      : undefined;
+
+    const text = `${replyBody}\n\n---\nOn ${msg.createdAt}, ${msg.name} wrote:\n${msg.message}`;
+    const html = `<div style="font-family:sans-serif;line-height:1.6;color:#18181b;">
+  <p style="white-space:pre-wrap;margin:0 0 16px 0;">${escapeHtml(replyBody)}</p>
+  <hr style="border:none;border-top:1px solid #e4e4e7;margin:16px 0;" />
+  <p style="font-size:12px;color:#71717a;margin:0 0 8px 0;">On ${escapeHtml(msg.createdAt)}, ${escapeHtml(msg.name)} wrote:</p>
+  <blockquote style="margin:0;padding-left:12px;border-left:2px solid #d4d4d8;color:#52525b;white-space:pre-wrap;">${escapeHtml(msg.message)}</blockquote>
+</div>`;
+
+    const result = await sendResendEmail({
+      to: recipientEmail,
+      subject,
+      text,
+      html,
+      replyTo,
+    });
+
+    if (!result.ok) {
+      res.status(result.status).json({
+        error: result.error,
+      });
+      return;
+    }
+
+    const updated = updateMessageStatus(id, 'replied');
+    res.json({
+      message: updated,
+      emailId: result.id,
+    });
+  },
+);
+
 app.patch(
   '/api/admin/messages/:id',
   requireAdmin,
@@ -726,6 +869,7 @@ async function startServer(): Promise<void> {
     console.log('Host: 0.0.0.0');
     console.log('Health check: /health');
     console.log('====================================');
+    console.log(`http://localhost:${PORT}`);
   });
 
   server.on('error', (err) => {

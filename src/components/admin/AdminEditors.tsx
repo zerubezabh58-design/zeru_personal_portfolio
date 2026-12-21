@@ -1,7 +1,9 @@
 import {
   Check,
+  Loader2,
   Mail,
   Plus,
+  Send,
   Trash2,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -1176,13 +1178,58 @@ export function MessagesEditor({
   lang,
   onUpdateStatus,
   onDelete,
+  onReply,
 }: {
   messages: ContactMessage[];
   lang: Language;
   onUpdateStatus: (id: string, status: ContactMessage['status']) => void;
   onDelete: (id: string) => void;
+  onReply: (
+    id: string,
+    subject: string,
+    message: string,
+  ) => Promise<{ ok: boolean; error?: string }>;
 }) {
   const t = UI_TEXT[lang];
+  const [replyingToId, setReplyingToId] = useState<string | null>(null);
+  const [replySubject, setReplySubject] = useState('');
+  const [replyBody, setReplyBody] = useState('');
+  const [sendingId, setSendingId] = useState<string | null>(null);
+  const [replyError, setReplyError] = useState<string | null>(null);
+  const [sentMessageId, setSentMessageId] = useState<string | null>(null);
+
+  const openReply = (msg: ContactMessage) => {
+    setReplyingToId(msg.id);
+    setReplySubject(`Re: ${msg.subject}`);
+    setReplyBody('');
+    setReplyError(null);
+    setSentMessageId(null);
+  };
+
+  const closeReply = () => {
+    if (sendingId) return;
+    setReplyingToId(null);
+    setReplyError(null);
+  };
+
+  const handleSendReply = async (e: FormEvent, msgId: string) => {
+    e.preventDefault();
+    if (!replyBody.trim() || sendingId) return;
+
+    setSendingId(msgId);
+    setReplyError(null);
+
+    const result = await onReply(msgId, replySubject.trim(), replyBody.trim());
+    setSendingId(null);
+
+    if (result.ok) {
+      setReplyingToId(null);
+      setReplyBody('');
+      setSentMessageId(msgId);
+    } else {
+      setReplyError(result.error || t.admin.replyFailed);
+    }
+  };
 
   if (messages.length === 0) {
     return (
@@ -1194,82 +1241,158 @@ export function MessagesEditor({
 
   return (
     <div className="space-y-4">
-      {messages.map((msg) => (
-        <div
-          key={msg.id}
-          className="p-6 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 space-y-4"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="font-semibold text-zinc-950 dark:text-white">{msg.name}</span>
-                <span className="text-zinc-400">·</span>
-                <a
-                  href={`mailto:${msg.email}`}
-                  className="text-blue-700 dark:text-blue-400 hover:underline"
-                >
-                  {msg.email}
-                </a>
-                <span className="text-zinc-400">·</span>
-                <span
-                  className={`text-xs font-medium ${
-                    msg.status === 'unread'
-                      ? 'text-blue-700 dark:text-blue-400'
+      {messages.map((msg) => {
+        const isReplying = replyingToId === msg.id;
+        const isSending = sendingId === msg.id;
+
+        return (
+          <div
+            key={msg.id}
+            className="p-6 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 space-y-4"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="font-semibold text-zinc-950 dark:text-white">{msg.name}</span>
+                  <span className="text-zinc-400">·</span>
+                  <a
+                    href={`mailto:${msg.email}`}
+                    className="text-blue-700 dark:text-blue-400 hover:underline"
+                  >
+                    {msg.email}
+                  </a>
+                  <span className="text-zinc-400">·</span>
+                  <span
+                    className={`text-xs font-medium ${
+                      msg.status === 'unread'
+                        ? 'text-blue-700 dark:text-blue-400'
+                        : msg.status === 'replied'
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-zinc-500'
+                    }`}
+                  >
+                    {msg.status === 'unread'
+                      ? t.admin.unread
                       : msg.status === 'replied'
-                        ? 'text-emerald-700 dark:text-emerald-400'
-                        : 'text-zinc-500'
-                  }`}
-                >
-                  {msg.status === 'unread'
-                    ? t.admin.unread
-                    : msg.status === 'replied'
-                      ? t.admin.replied
-                      : t.admin.read}
-                </span>
+                        ? t.admin.replied
+                        : t.admin.read}
+                  </span>
+                </div>
+                <div className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                  {msg.subject}
+                </div>
               </div>
-              <div className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                {msg.subject}
-              </div>
+              <span className="text-xs font-mono text-zinc-500 tabular-nums">
+                {formatDisplayDate(msg.createdAt, lang)}
+              </span>
             </div>
-            <span className="text-xs font-mono text-zinc-500 tabular-nums">
-              {formatDisplayDate(msg.createdAt, lang)}
-            </span>
-          </div>
 
-          <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300 whitespace-pre-line border-t border-zinc-200 dark:border-zinc-800 pt-3">
-            {msg.message}
-          </p>
+            <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300 whitespace-pre-line border-t border-zinc-200 dark:border-zinc-800 pt-3">
+              {msg.message}
+            </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <a
-              href={`mailto:${msg.email}?subject=${encodeURIComponent(`Re: ${msg.subject}`)}`}
-              onClick={() => onUpdateStatus(msg.id, 'replied')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 text-white"
-            >
-              <Mail className="w-3.5 h-3.5" />
-              {t.admin.replyEmail}
-            </a>
-            {msg.status === 'unread' && (
+            {sentMessageId === msg.id && (
+              <div className="px-3.5 py-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                {t.admin.replySuccess}
+              </div>
+            )}
+
+            {isReplying && (
+              <form
+                onSubmit={(e) => handleSendReply(e, msg.id)}
+                className="p-4 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/60 space-y-3"
+              >
+                <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                  To: <span className="font-medium text-zinc-800 dark:text-zinc-200">{msg.name} &lt;{msg.email}&gt;</span>
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    {t.admin.replySubject}
+                  </label>
+                  <input
+                    type="text"
+                    value={replySubject}
+                    onChange={(e) => setReplySubject(e.target.value)}
+                    disabled={isSending}
+                    required
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    {t.admin.replyBody}
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={replyBody}
+                    onChange={(e) => setReplyBody(e.target.value)}
+                    disabled={isSending}
+                    required
+                    placeholder={t.admin.replyPlaceholder}
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  />
+                </div>
+                {replyError && (
+                  <p className="text-xs text-red-600 dark:text-red-400">
+                    {replyError}
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="submit"
+                    disabled={isSending || !replyBody.trim()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-60 dark:bg-blue-600 text-white cursor-pointer"
+                  >
+                    {isSending ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Send className="w-3.5 h-3.5" />
+                    )}
+                    {isSending ? t.admin.sendingReply : t.admin.sendReply}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={closeReply}
+                    disabled={isSending}
+                    className="px-3 py-2 text-xs font-medium rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                  >
+                    {t.admin.cancel}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => onUpdateStatus(msg.id, 'read')}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                onClick={() => (isReplying ? closeReply() : openReply(msg))}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 text-white cursor-pointer"
               >
-                <Check className="w-3.5 h-3.5" />
-                {t.admin.markRead}
+                <Mail className="w-3.5 h-3.5" />
+                {t.admin.replyEmail}
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => onDelete(msg.id)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer ml-auto"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              {t.admin.remove}
-            </button>
+              {msg.status === 'unread' && (
+                <button
+                  type="button"
+                  onClick={() => onUpdateStatus(msg.id, 'read')}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  {t.admin.markRead}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onDelete(msg.id)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer ml-auto"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                {t.admin.remove}
+              </button>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

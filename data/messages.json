@@ -1,1 +1,74 @@
-[]
+[
+  {
+    "id": "msg-1797883316259-1997c0",
+    "name": "Jemmar Teck",
+    "email": "jemmarteck@gmail.com",
+    "subject": "student management system",
+    "message": "hello",
+    "createdAt": "2026-12-21T20:01:56.259Z",
+    "status": "unread"
+  },
+  {
+    "id": "msg-1797880628047-f8ae7c",
+    "name": "mathy",
+    "email": "math@gmail.com",
+    "subject": "mobile app",
+    "message": "hello hwry",
+    "createdAt": "2026-12-21T19:17:08.047Z",
+    "status": "replied"
+  },
+  {
+    "id": "msg-1797875955417-7f3eb5",
+    "name": "zeruba",
+    "email": "zerubezabh58@gmail.com",
+    "subject": "mobile app",
+    "message": "hello help me",
+    "createdAt": "2026-12-21T17:59:15.417Z",
+    "status": "replied"
+  },
+  {
+    "id": "msg-1797875877854-cdfa4d",
+    "name": "kebede",
+    "email": "kebede@gmail.com",
+    "subject": "student management system",
+    "message": "· Replied bussines website",
+    "createdAt": "2026-12-21T17:57:57.854Z",
+    "status": "replied"
+  },
+  {
+    "id": "msg-1797875481941-6e988f",
+    "name": "kebede",
+    "email": "kebede@gmail.com",
+    "subject": "bussines website",
+    "message": "i need you",
+    "createdAt": "2026-12-21T17:51:21.941Z",
+    "status": "replied"
+  },
+  {
+    "id": "msg-1797875167426-b5d8cc",
+    "name": "Jemmar Teck",
+    "email": "jemk@gmail.com",
+    "subject": "hotel management",
+    "message": "good night",
+    "createdAt": "2026-12-21T17:46:07.426Z",
+    "status": "replied"
+  },
+  {
+    "id": "msg-1797875128359-5d5236",
+    "name": "mathy",
+    "email": "jemeck@gmail.com",
+    "subject": "student management system",
+    "message": "hello i need your help",
+    "createdAt": "2026-12-21T17:45:28.359Z",
+    "status": "replied"
+  },
+  {
+    "id": "msg-1797874989349-2ee317",
+    "name": "mathy",
+    "email": "mathy@gmail.com",
+    "subject": "student management system",
+    "message": "i want you to build for ou high school student management system",
+    "createdAt": "2026-12-21T17:43:09.349Z",
+    "status": "replied"
+  }
+]
